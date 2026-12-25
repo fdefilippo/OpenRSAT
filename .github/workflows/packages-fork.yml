@@ -34,7 +34,7 @@ jobs:
         run: apt-get update -q && apt-get install -y -q --no-install-recommends git ca-certificates
       - uses: actions/checkout@v7
         with:
-          submodules: recursive
+          submodules: true   # not recursive: a nested one is on a private server
       - name: Install FPC and Lazarus
         run: packaging/fork/setup-debian.sh
       - name: Build
@@ -65,7 +65,7 @@ jobs:
         run: apt-get update -q && apt-get install -y -q --no-install-recommends git ca-certificates
       - uses: actions/checkout@v7
         with:
-          submodules: recursive
+          submodules: true   # not recursive: a nested one is on a private server
       - name: Install FPC, Lazarus and the Windows units
         run: packaging/fork/setup-debian.sh win64
       - name: Build
@@ -119,7 +119,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          submodules: recursive
+          submodules: true   # not recursive: a nested one is on a private server
       - name: Install FPC and Lazarus
         run: packaging/fork/setup-macos.sh
       - name: Build for Apple Silicon
