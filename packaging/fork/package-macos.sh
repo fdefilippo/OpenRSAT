@@ -7,14 +7,15 @@ cd "$ROOT"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 contents=$work/dmg/$APP.app/Contents
-mkdir -p "$contents/MacOS" "$contents/Resources/locale" "$DIST"
+mkdir -p "$contents/MacOS/lib" "$contents/Resources/locale" "$DIST"
 
 lipo -create -output "$contents/MacOS/$APP" bin/macosx-intel/OpenRSAT bin/macosx-arm64/OpenRSAT
 chmod 755 "$contents/MacOS/$APP"
 for po in languages/OpenRSAT.*.po; do
   cp "$po" "$contents/Resources/locale/$APP.${po#languages/OpenRSAT.}"
 done
-cp LICENSE "$contents/Resources/"
+cp LICENSE bin/openssl-macos/OpenSSL-LICENSE.txt "$contents/Resources/"
+cp bin/openssl-macos/*.dylib "$contents/MacOS/lib/"
 
 icons=$work/app.iconset
 mkdir "$icons"
@@ -44,6 +45,7 @@ P
 plutil -lint "$contents/Info.plist"
 
 # Ad hoc signature: Apple Silicon does not run unsigned code
+codesign --force --sign - "$contents"/MacOS/lib/*.dylib
 codesign --force --deep --sign - "$work/dmg/$APP.app"
 codesign --verify --deep --strict "$work/dmg/$APP.app"
 

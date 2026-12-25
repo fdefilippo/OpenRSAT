@@ -20,6 +20,8 @@ FPC_SOURCE_URL=https://downloads.freepascal.org/fpc/dist/3.2.2/source/fpc-3.2.2.
 FPC_SOURCE_SHA256=d542e349de246843d4f164829953d1f5b864126c5b62fd17c9b45b33e23d2f44
 FPC_MACOS_URL=https://downloads.sourceforge.net/project/freepascal/Mac%20OS%20X/3.2.4/fpc-3.2.4.intelarm64-macosx.dmg
 FPC_MACOS_SHA256=e71fa1d8cd9894299793dac0e15510ae000441501930b57458fdbddb5ff86e05
+OPENSSL_URL=https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 MORMOT_STATIC_URL=https://github.com/synopse/mORMot2/releases/download/2.4-stable/mormot2static.tgz
 MORMOT_STATIC_SHA256=ae2d8da212c5b4f2778370de7aee965f7fd82eef911da27eeb797d6db06db449
 

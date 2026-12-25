@@ -44,10 +44,12 @@ jobs:
       - name: Install the .deb
         run: |
           apt-get install -y -q ./dist/*.deb xvfb
-          ! ldd /opt/openrsat-fdefilippo/OpenRSAT-fdefilippo | grep 'not found'
+          if ldd /opt/openrsat-fdefilippo/OpenRSAT-fdefilippo | grep 'not found'; then exit 1; fi
           code=0
-          timeout 15 xvfb-run -a openrsat-fdefilippo || code=$?
+          timeout 15 xvfb-run -a openrsat-fdefilippo > app.log 2>&1 || code=$?
+          cat app.log
           test $code -eq 124   # still running when stopped
+          if grep -i exception app.log; then exit 1; fi
       - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
@@ -127,15 +129,27 @@ jobs:
         run: packaging/fork/build.sh macosx-arm64
       - name: Build for Intel
         run: packaging/fork/build.sh macosx-intel
+      - name: Build OpenSSL
+        run: packaging/fork/openssl-macos.sh
       - name: Create the .dmg
         run: packaging/fork/package-macos.sh
       - name: Start the application
         run: |
           hdiutil attach -quiet -nobrowse -mountpoint /tmp/app dist/*.dmg
-          /tmp/app/OpenRSAT-fdefilippo.app/Contents/MacOS/OpenRSAT-fdefilippo &
+          /tmp/app/OpenRSAT-fdefilippo.app/Contents/MacOS/OpenRSAT-fdefilippo > app.log 2>&1 &
           pid=$!
-          sleep 10
+          sleep 15
+          screencapture -x screen.png || true
+          cat app.log
           kill $pid   # fails if it has already stopped
+          if grep -i exception app.log; then exit 1; fi
+      - name: Keep the picture of the screen
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-macos-screen
+          path: screen.png
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
           name: macos-universal
