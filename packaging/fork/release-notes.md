@@ -17,5 +17,6 @@ OpenRSAT with these changes, not yet part of the original project:
 | macOS 11 or later | `-macos-universal.dmg` (Intel and Apple Silicon) |
 
 - The application is named `OpenRSAT-fdefilippo` and can be installed together with the official one. The two share profiles and options.
+- The macOS file is added after the others, when its build is complete. Only the Intel part is started during the build: the Apple Silicon part is not tested.
 - The packages are not signed: Windows and macOS show a warning at the first start.
 - Provided as is, without warranty. License: GPL-3.0, as the original project.
