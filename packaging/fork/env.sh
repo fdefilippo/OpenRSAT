@@ -9,6 +9,8 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 DIST=$ROOT/dist
 
 # Upstream version plus the build number: 0.4.611.12
+# For a release it is the last number of the tag: v0.4.611-fdefilippo.1 -> 0.4.611.1
+if [ "${GITHUB_REF_TYPE:-}" = tag ]; then BUILD_NUMBER=${GITHUB_REF_NAME##*.}; fi
 BASE_VERSION=$(sed -n "s/.*VERSION = '\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p" "$ROOT/sources/version.inc")
 BUILD_NUMBER=${BUILD_NUMBER:-0}
 VERSION=$BASE_VERSION.$BUILD_NUMBER

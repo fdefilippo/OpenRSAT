@@ -149,6 +149,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -161,5 +162,5 @@ jobs:
           sha256sum * > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
             --title "OpenRSAT-fdefilippo ${GITHUB_REF_NAME#v}" \
-            --notes "Unofficial build of [OpenRSAT](https://github.com/tranquilit/OpenRSAT) with the Italian translation and pull requests 124 and 155. Not supported by Tranquil IT." \
+            --notes-file ../packaging/fork/release-notes.md \
             *
