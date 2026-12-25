@@ -173,6 +173,26 @@
         <Filename Value="uldapschema.pas"/>
         <UnitName Value="uldapschema"/>
       </Item>
+      <Item>
+        <Filename Value="ugpocore.pas"/>
+        <UnitName Value="ugpocore"/>
+      </Item>
+      <Item>
+        <Filename Value="ugpregpol.pas"/>
+        <UnitName Value="ugpregpol"/>
+      </Item>
+      <Item>
+        <Filename Value="ugptcore.pas"/>
+        <UnitName Value="ugptcore"/>
+      </Item>
+      <Item>
+        <Filename Value="umodulegpooption.pas"/>
+        <UnitName Value="umodulegpooption"/>
+      </Item>
+      <Item>
+        <Filename Value="umodulegpo.pas"/>
+        <UnitName Value="umodulegpo"/>
+      </Item>
     </Files>
     <i18n>
       <OutDir Value="languages"/>
@@ -183,6 +203,7 @@
       </Item>
       <Item>
         <PackageName Value="mormot2"/>
+        <Filename Value="..\..\submodules\mORMot2\packages\lazarus\mormot2.lpk"/>
       </Item>
       <Item>
         <PackageName Value="FCL"/>
