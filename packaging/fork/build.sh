@@ -17,6 +17,11 @@ if ! grep -q -- "-$SUFFIX'" sources/version.inc; then
   python3 packaging/fork/rebrand.py "$APP" "$VERSION" "$SUFFIX"
 fi
 
+# Without these the package does not compile on macOS Intel: see drop-units.py
+if [ "$mode" = macosx-intel ] && grep -q mormot.db.sql.odbc submodules/mORMot2/packages/lazarus/mormot2.lpk; then
+  python3 packaging/fork/drop-units.py mormot.db.sql.odbc mormot.db.sql.oracle
+fi
+
 for package in \
   submodules/mORMot2/packages/lazarus/mormot2.lpk \
   submodules/pltis_uicomponents/pack/pltis_uicomponents.lpk \
@@ -33,7 +38,7 @@ done
 
 log=/tmp/build-$mode.log
 if ! $lazbuild --build-mode="$mode" sources/OpenRSAT.lpi >"$log" 2>&1; then
-  grep -E '(Error|Fatal):|^Error|^ld:|Undefined' "$log" | head -40
+  grep -E '([Ee]rror|Fatal):|^Error|^ld:|Undefined' "$log" | head -40
   tail -20 "$log"
   exit 1
 fi
