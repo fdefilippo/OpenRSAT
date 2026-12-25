@@ -1,0 +1,165 @@
+# Packages of the unofficial build of this fork: Linux (.deb and .rpm),
+# Windows (.zip and installer) and macOS (.dmg).
+#
+# Every push to the branch produces the packages as artifacts of the run.
+# A tag such as v0.4.611-fdefilippo.1 also publishes them as a pre-release.
+name: Packages (fork)
+
+on:
+  push:
+    branches: [italian-gpo-dns]
+    tags: ['v*-fdefilippo*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUILD_NUMBER: ${{ github.run_number }}
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    # Debian 12: the packages also work on newer distributions
+    container: debian:bookworm
+    steps:
+      - name: Install git
+        run: apt-get update -q && apt-get install -y -q --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install FPC and Lazarus
+        run: packaging/fork/setup-debian.sh
+      - name: Build
+        run: packaging/fork/build.sh linux-${{ matrix.arch }}
+      - name: Create .deb and .rpm
+        run: packaging/fork/package-linux.sh linux-${{ matrix.arch }}
+      - name: Install the .deb
+        run: |
+          apt-get install -y -q ./dist/*.deb xvfb
+          ! ldd /opt/openrsat-fdefilippo/OpenRSAT-fdefilippo | grep 'not found'
+          code=0
+          timeout 15 xvfb-run -a openrsat-fdefilippo || code=$?
+          test $code -eq 124   # still running when stopped
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.arch }}
+          path: |
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error
+
+  windows-build:
+    name: Windows x64 (build)
+    runs-on: ubuntu-24.04
+    container: debian:bookworm
+    steps:
+      - name: Install git
+        run: apt-get update -q && apt-get install -y -q --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install FPC, Lazarus and the Windows units
+        run: packaging/fork/setup-debian.sh win64
+      - name: Build
+        run: packaging/fork/build.sh win64
+      - name: Create the portable .zip
+        run: packaging/fork/package-windows.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64-portable
+          path: dist/*.zip
+          if-no-files-found: error
+
+  windows-installer:
+    name: Windows x64 (installer)
+    needs: windows-build
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-x64-portable
+          path: dist
+      - name: Create the installer
+        run: |
+          Expand-Archive (Get-Item dist\*.zip) dist
+          $folder = (Get-ChildItem dist -Directory).FullName
+          $version = (Split-Path $folder -Leaf) -replace '^OpenRSAT-fdefilippo-(.+)-windows-x64$', '$1'
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp /DAppName=OpenRSAT-fdefilippo "/DAppVersion=$version" "/DSourceDir=$folder" "/DOutputDir=$PWD\dist" packaging\fork\OpenRSAT.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Install and start
+        run: |
+          $setup = Get-Item dist\*-setup.exe
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /ALLUSERS' -Wait -PassThru
+          if ($p.ExitCode) { throw "Setup failed: $($p.ExitCode)" }
+          $app = Start-Process "$env:ProgramFiles\OpenRSAT-fdefilippo\OpenRSAT-fdefilippo.exe" -PassThru
+          Start-Sleep 10
+          if ($app.HasExited) { throw "The application stopped: $($app.ExitCode)" }
+          Stop-Process $app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64-installer
+          path: dist/*-setup.exe
+          if-no-files-found: error
+
+  macos:
+    name: macOS universal
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install FPC and Lazarus
+        run: packaging/fork/setup-macos.sh
+      - name: Build for Apple Silicon
+        run: packaging/fork/build.sh macosx-arm64
+      - name: Build for Intel
+        run: packaging/fork/build.sh macosx-intel
+      - name: Create the .dmg
+        run: packaging/fork/package-macos.sh
+      - name: Start the application
+        run: |
+          hdiutil attach -quiet -nobrowse -mountpoint /tmp/app dist/*.dmg
+          /tmp/app/OpenRSAT-fdefilippo.app/Contents/MacOS/OpenRSAT-fdefilippo &
+          pid=$!
+          sleep 10
+          kill $pid   # fails if it has already stopped
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-universal
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    name: Pre-release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [linux, windows-installer, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "OpenRSAT-fdefilippo ${GITHUB_REF_NAME#v}" \
+            --notes "Unofficial build of [OpenRSAT](https://github.com/tranquilit/OpenRSAT) with the Italian translation and pull requests 124 and 155. Not supported by Tranquil IT." \
+            *
